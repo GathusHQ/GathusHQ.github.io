@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GathusHQ</title>
+  <meta name="description" content="Dashboards and small tools by GathusHQ. Private, offline, and made with care.">
+  <style>
+    :root {
+      --night: #0d0b0f;
+      --text: #efe4ea;
+      --muted: #b7a3b0;
+      --rose: #c778a0;
+      --rose-light: #e8a0c4;
+      --line: rgba(232, 160, 196, 0.22);
+      --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+      --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+      --p: 0; /* scroll progress, 0 = dusk, 1 = full night (set by JavaScript) */
+      --stars:
+        radial-gradient(1.5px 1.5px at 8% 14%, rgba(255, 255, 255, var(--p)) 50%, transparent),
+        radial-gradient(1px 1px at 17% 61%, rgba(255, 255, 255, var(--p)) 50%, transparent),
+        radial-gradient(1.5px 1.5px at 26% 33%, rgba(255, 255, 255, var(--p)) 50%, transparent),
+        radial-gradient(1px 1px at 38% 78%, rgba(255, 255, 255, var(--p)) 50%, transparent),
+        radial-gradient(1px 1px at 47% 12%, rgba(255, 255, 255, var(--p)) 50%, transparent),
+        radial-gradient(1.5px 1.5px at 58% 52%, rgba(255, 255, 255, var(--p)) 50%, transparent),
+        radial-gradient(1px 1px at 66% 86%, rgba(255, 255, 255, var(--p)) 50%, transparent),
+        radial-gradient(1.5px 1.5px at 74% 27%, rgba(255, 255, 255, var(--p)) 50%, transparent),
+        radial-gradient(1px 1px at 84% 68%, rgba(255, 255, 255, var(--p)) 50%, transparent),
+        radial-gradient(1px 1px at 93% 40%, rgba(255, 255, 255, var(--p)) 50%, transparent);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--night);
+      color: var(--text);
+      font: 1.05rem/1.7 var(--serif);
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--rose-light);
+      outline-offset: 3px;
+    }
+
+    /* ---------- The sky ---------- */
+    .sky, .stars, .moon { position: fixed; pointer-events: none; }
+
+    .sky {
+      inset: 0;
+      z-index: -3;
+      background: linear-gradient(to bottom, #130d26 0%, #2b1639 42%, #7b3a66 74%, #d68f8f 100%);
+      opacity: calc(1 - var(--p));
+    }
+
+    .stars {
+      inset: 0;
+      z-index: -1;
+      background-repeat: no-repeat;
+      background-image: var(--stars);
+    }
+
+    .moon {
+      top: 9vh;
+      right: 9vw;
+      z-index: -1;
+      width: clamp(70px, 11vw, 150px);
+      opacity: calc(0.95 - var(--p) * 0.95);
+      transform: translateY(calc(var(--p) * 18vh));
+      filter: drop-shadow(0 0 28px rgba(232, 160, 196, calc(0.25 + var(--p) * 0.3)));
+    }
+
+    .ground {
+      background-color: var(--night);
+      background-image: var(--stars);
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+    }
+
+    /* ---------- Hero ---------- */
+    .hero {
+      position: relative;
+      min-height: 94vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 6rem clamp(1.25rem, 6vw, 6rem) 22vh;
+    }
+
+    nav {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 1.5rem clamp(1.25rem, 6vw, 6rem);
+      font-family: var(--sans);
+      font-size: 0.9rem;
+    }
+
+    nav .brand { font: 1.2rem var(--serif); letter-spacing: 0.02em; }
+    nav .links a { margin-left: 1.6rem; color: var(--muted); transition: color 0.2s; }
+    nav .links a:hover { color: var(--rose-light); }
+
+    h1 {
+      margin: 0;
+      font: 400 clamp(3.2rem, 9vw, 7.5rem)/1 var(--serif);
+      letter-spacing: -0.02em;
+    }
+
+    .tagline {
+      max-width: 34rem;
+      margin: 1.4rem 0 2rem;
+      font-size: clamp(1.15rem, 2vw, 1.4rem);
+      font-style: italic;
+      color: #e9d3df;
+    }
+
+    .down { color: var(--rose-light); border-bottom: 1px solid var(--line); padding-bottom: 2px; align-self: flex-start; }
+
+    .ridge {
+      position: absolute;
+      left: 0; right: 0; bottom: -1px;
+      width: 100%;
+      height: 20vh;
+      display: block;
+    }
+
+    /* ---------- Sections ---------- */
+    section {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: clamp(4rem, 9vw, 8rem) clamp(1.25rem, 6vw, 6rem) 0;
+    }
+
+    h2 { margin: 0; font: 400 clamp(2rem, 4vw, 3.2rem)/1.1 var(--serif); }
+
+    .sub { max-width: 36rem; margin: 0.7rem 0 3.5rem; font-style: italic; color: var(--muted); }
+
+    /* ---------- Nightfall showcase ---------- */
+    .project {
+      --accent: var(--rose);
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      gap: clamp(1.5rem, 4vw, 4rem);
+      align-items: center;
+      margin-bottom: clamp(4rem, 8vw, 7rem);
+    }
+
+    .project.flip .info { order: 2; }
+
+    .info { border-top: 1px solid var(--accent); padding-top: 1.1rem; }
+    .info h3 { margin: 0; font: 400 clamp(1.8rem, 3vw, 2.4rem)/1.15 var(--serif); }
+    .info p { margin: 0.8rem 0 0; color: #d9c8d1; }
+    .meta { margin: 0.9rem 0 1.4rem; font: 0.85rem var(--sans); color: var(--muted); }
+
+    .btn {
+      display: inline-block;
+      margin: 0 0.6rem 0.6rem 0;
+      padding: 0.6rem 1.3rem;
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      font: 0.9rem var(--sans);
+      transition: background 0.2s, color 0.2s, transform 0.15s;
+    }
+
+    .btn:hover { background: var(--accent); color: var(--night); }
+    .btn:active { transform: scale(0.96); }
+    .btn.quiet { border-color: var(--line); color: var(--muted); }
+
+    .shot {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #15101a;
+      cursor: zoom-in;
+      box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.9), 0 0 70px -35px var(--accent);
+    }
+
+    .shot img { display: block; width: 100%; height: auto; max-height: 72vh; object-fit: contain; }
+
+    .shot.empty { display: grid; place-items: center; aspect-ratio: 16 / 10; color: var(--muted); font-style: italic; cursor: default; }
+
+    .thumbs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+
+    .thumbs button {
+      width: 64px;
+      aspect-ratio: 16 / 10;
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: none;
+      opacity: 0.55;
+      cursor: pointer;
+      transition: opacity 0.2s, border-color 0.2s;
+    }
+
+    .thumbs button:hover,
+    .thumbs button[aria-current="true"] { opacity: 1; border-color: var(--accent); }
+    .thumbs img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+    /* ---------- Obsidian shelf ---------- */
+    .catalog { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+
+    .catalog a {
+      display: grid;
+      grid-template-columns: 3rem 1fr auto auto;
+      gap: 1.2rem;
+      align-items: baseline;
+      padding: 1.3rem 0;
+      border-bottom: 1px solid var(--line);
+      transition: padding-left 0.25s, color 0.25s;
+    }
+
+    .catalog a:hover { padding-left: 0.6rem; color: var(--rose-light); }
+    .num { font-style: italic; color: var(--muted); }
+    .name { font-size: 1.35rem; }
+    .desc { margin: 0.2rem 0 0; font-size: 0.95rem; color: var(--muted); }
+    .arrow { color: var(--muted); }
+
+    .catalog .thumb {
+      width: 112px;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      opacity: 0.75;
+      transition: opacity 0.25s;
+    }
+
+    .catalog a:hover .thumb { opacity: 1; }
+
+    footer {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 6rem clamp(1.25rem, 6vw, 6rem) 3rem;
+      font-style: italic;
+      color: var(--muted);
+    }
+
+    footer a { color: var(--rose-light); border-bottom: 1px solid var(--line); }
+
+    /* ---------- Lightbox ---------- */
+    dialog { padding: 0; border: 0; background: transparent; max-width: 94vw; max-height: 94vh; }
+    dialog::backdrop { background: rgba(8, 6, 10, 0.92); }
+    dialog:focus, dialog:focus-visible { outline: none; }
+    dialog img { display: block; max-width: 94vw; max-height: 90vh; border-radius: 6px; cursor: zoom-out; }
+
+    @media (max-width: 800px) {
+      .project { grid-template-columns: 1fr; }
+      .project.flip .info { order: 0; }
+      nav .links a:not(:last-child) { display: none; }
+      .catalog .thumb { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sky"></div>
+  <div class="stars"></div>
+  <svg class="moon" viewBox="0 0 100 100" aria-hidden="true">
+    <defs>
+      <mask id="bite">
+        <rect width="100" height="100" fill="#fff"/>
+        <circle cx="64" cy="42" r="38" fill="#000"/>
+      </mask>
+    </defs>
+    <circle cx="46" cy="52" r="38" fill="#f4dce8" mask="url(#bite)"/>
+  </svg>
+
+  <header class="hero">
+    <nav>
+      <a class="brand" href="#top"></a>
+      <span class="links">
+        <a href="#nightfall">Nightfall</a>
+        <a href="#obsidian">Obsidian</a>
+        <a href="https://github.com/GathusHQ" target="_blank" rel="noopener">GitHub ↗</a>
+      </span>
+    </nav>
+
+    <h1 id="top">GathusHQ</h1>
+    <p class="tagline">
+      Dashboards and small tools I built because I wanted them to exist.
+      Private, offline, and made with care.
+    </p>
+    <a class="down" href="#nightfall">The Nightfall series ↓</a>
+
+    <svg class="ridge" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 160 V96 L110 62 L230 92 L350 34 L480 96 L570 70 L700 112 L830 46 L960 94 L1070 66 L1200 104 V160 Z" fill="#1a1024"/>
+      <path d="M0 160 V124 L140 98 L260 122 L400 84 L540 126 L690 100 L840 130 L1000 96 L1120 120 L1200 108 V160 Z" fill="#0d0b0f"/>
+    </svg>
+  </header>
+
+  <div class="ground">
+    <section id="nightfall">
+      <h2>Nightfall</h2>
+      <p class="sub">
+        Offline dashboards that share a moon. No accounts, no servers,
+        and your data stays in your browser.
+      </p>
+      <div id="series"></div>
+    </section>
+
+    <section id="obsidian">
+      <h2>The Obsidian shelf</h2>
+      <p class="sub">Dashboards and small helpers for Obsidian vaults.</p>
+      <ul class="catalog" id="catalog"></ul>
+    </section>
+
+    <footer>
+      <p>
+        Everything here is free. Built by Gathus, one evening at a time.
+        <a href="https://github.com/GathusHQ" target="_blank" rel="noopener">GitHub ↗</a>
+      </p>
+      <p id="refreshed"></p>
+    </footer>
+  </div>
+
+  <dialog id="lightbox"><img alt=""></dialog>
+
+  <script>
+    // ------------------------------------------------------------------
+    // Data. The page first tries to load "projects.json" (the automatic
+    // version we will add next). If that file is missing, it uses this list.
+    // A project with the topic "nightfall" is shown in the Nightfall showcase;
+    // everything else goes on the Obsidian shelf.
+    // ------------------------------------------------------------------
+    const RAW = "https://raw.githubusercontent.com/GathusHQ/nightfall-planner/main/screenshots/";
+
+    const FALLBACK = {
+      generated: null,
+      projects: [
+        {
+          name: "nightfall-planner",
+          title: "Nightfall Planner",
+          description: "A calm, private planner in a single file: dashboard, daily priorities, calendar, habits, and journal, in four dark themes.",
+          topics: ["nightfall"],
+          accent: "#c778a0",
+          url: "https://github.com/GathusHQ/nightfall-planner",
+          release: {
+            tag: "v1.0",
+            zipUrl: "https://github.com/GathusHQ/nightfall-planner/releases/download/v1.0/Nightfall-Planner-v1.0.zip",
+            downloads: null
+          },
+          screenshots: [2, 3, 4, 6, 7, 9].map(n => RAW + "nightfall-planner" + n + ".png")
+        },
+        {
+          name: "nightfall-books",
+          title: "Nightfall Books",
+          description: "A quiet, private reading tracker in a single file: library, reading timer and journal, yearly goals, quotes, and four dark themes.",
+          topics: ["nightfall"],
+          accent: "#c778a0",
+          url: "https://github.com/GathusHQ/nightfall-books",
+          release: {
+            tag: "v1.0",
+            zipUrl: "https://github.com/GathusHQ/nightfall-books/releases/download/v1.0/Nightfall-Books-v1.0.zip",
+            downloads: null
+          }
+        },
+        {
+          name: "obsidian-board-game-dashboard",
+          title: "Obsidian Board Game Dashboard",
+          description: "A clean, beginner-friendly Obsidian dashboard for tracking your board game collection.",
+          topics: [],
+          url: "https://github.com/GathusHQ/obsidian-board-game-dashboard"
+        },
+        {
+          name: "obsidian-movie-collection-dashboard",
+          title: "Obsidian Movie Collection Dashboard",
+          description: "A clean, beginner-friendly Obsidian dashboard for managing your movie collection.",
+          topics: [],
+          url: "https://github.com/GathusHQ/obsidian-movie-collection-dashboard"
+        },
+        {
+          name: "obsidian-incident-report-dashboard",
+          title: "Obsidian Incident Report Dashboard",
+          description: "A clean, professional system for tracking community incidents inside Obsidian.",
+          topics: [],
+          url: "https://github.com/GathusHQ/obsidian-incident-report-dashboard"
+        },
+        {
+          name: "obsidian-picture-gallery",
+          title: "Obsidian Picture Gallery",
+          description: "A clean, simple dashboard interface for your local Pictures folder.",
+          topics: [],
+          url: "https://github.com/GathusHQ/obsidian-picture-gallery"
+        }
+      ]
+    };
+
+    // On the live site the first address works. When the page is opened straight from a
+    // file on your computer it can't, so it borrows the live site's copy for previewing.
+    const DATA_SOURCES = ["projects.json", "https://gathushq.github.io/projects.json"];
+
+    async function loadData() {
+      for (const source of DATA_SOURCES) {
+        try {
+          const res = await fetch(source, { cache: "no-cache" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return await res.json();
+        } catch (err) {
+          // try the next source
+        }
+      }
+      return FALLBACK;
+    }
+
+    function esc(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function titleOf(p) {
+      return p.title || p.name.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    // ---------- Nightfall showcase ----------
+    function renderProject(p, index) {
+      const shots = p.screenshots || [];
+      const release = p.release;
+      const meta = [];
+      if (release && release.tag) meta.push(esc(release.tag));
+      if (release && release.downloads) meta.push(esc(release.downloads) + " downloads");
+
+      const gallery = shots.length
+        ? '<div class="shot"><img src="' + esc(shots[0]) + '" alt="' + esc(titleOf(p)) + ' screenshot" loading="lazy"></div>' +
+          (shots.length > 1
+            ? '<div class="thumbs">' + shots.map((src, i) =>
+                '<button type="button" data-src="' + esc(src) + '" aria-label="Screenshot ' + (i + 1) + '"' +
+                (i === 0 ? ' aria-current="true"' : '') + '><img src="' + esc(src) + '" alt="" loading="lazy"></button>'
+              ).join("") + "</div>"
+            : "")
+        : '<div class="shot empty">Screenshots on the way</div>';
+
+      return '<article class="project' + (index % 2 ? "" : " flip") + '" style="--accent:' + esc(p.accent || "#c778a0") + '">' +
+        '<div class="info">' +
+          "<h3>" + esc(titleOf(p)) + "</h3>" +
+          "<p>" + esc(p.description) + "</p>" +
+          '<div class="meta">' + meta.join(" · ") + "</div>" +
+          (release && release.zipUrl ? '<a class="btn" href="' + esc(release.zipUrl) + '">Download ' + esc(release.tag || "") + "</a>" : "") +
+          '<a class="btn quiet" href="' + esc(p.url) + '" target="_blank" rel="noopener">README ↗</a>' +
+        "</div>" +
+        "<div>" + gallery + "</div>" +
+      "</article>";
+    }
+
+    // ---------- Obsidian shelf ----------
+    function renderEntry(p, index) {
+      const number = String(index + 1).padStart(2, "0");
+      return '<li><a href="' + esc(p.url) + '" target="_blank" rel="noopener">' +
+        '<span class="num">' + number + "</span>" +
+        "<span><span class=\"name\">" + esc(titleOf(p)) + '</span><p class="desc">' + esc(p.description) + "</p></span>" +
+        (p.screenshots && p.screenshots.length
+          ? '<img class="thumb" src="' + esc(p.screenshots[0]) + '" alt="" loading="lazy" onerror="this.remove()">'
+          : "") +
+        '<span class="arrow">↗</span></a></li>';
+    }
+
+    async function init() {
+      const data = await loadData();
+      const projects = data.projects || [];
+      const series = projects.filter(p => (p.topics || []).includes("nightfall"));
+      const shelf = projects.filter(p => !(p.topics || []).includes("nightfall"));
+
+      document.getElementById("series").innerHTML = series.map(renderProject).join("");
+      document.getElementById("catalog").innerHTML = shelf.map(renderEntry).join("");
+
+      if (data.generated) {
+        document.getElementById("refreshed").textContent =
+          "Last refreshed " + new Date(data.generated).toLocaleDateString();
+      }
+    }
+
+    // ---------- Gallery: thumbnails switch the big image, big image opens a lightbox ----------
+    const lightbox = document.getElementById("lightbox");
+
+    document.addEventListener("click", event => {
+      const thumb = event.target.closest(".thumbs button");
+      if (thumb) {
+        const wrapper = thumb.closest(".project");
+        wrapper.querySelector(".shot img").src = thumb.dataset.src;
+        wrapper.querySelectorAll(".thumbs button").forEach(b => b.removeAttribute("aria-current"));
+        thumb.setAttribute("aria-current", "true");
+        return;
+      }
+
+      const shot = event.target.closest(".shot:not(.empty)");
+      if (shot) {
+        lightbox.querySelector("img").src = shot.querySelector("img").src;
+        lightbox.showModal();
+        return;
+      }
+
+      if (event.target.closest("dialog")) lightbox.close();
+    });
+
+    // ---------- The sky darkens as you scroll ----------
+    const root = document.documentElement;
+
+    function updateSky() {
+      const progress = Math.min(1, window.scrollY / (window.innerHeight * 0.75));
+      root.style.setProperty("--p", progress.toFixed(3));
+    }
+
+    window.addEventListener("scroll", () => requestAnimationFrame(updateSky), { passive: true });
+    updateSky();
+    init();
+  </script>
+</body>
+</html>

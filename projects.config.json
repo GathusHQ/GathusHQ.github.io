@@ -1,0 +1,15 @@
+{
+  "owner": "GathusHQ",
+  "seriesPrefix": "nightfall-",
+  "exclude": [
+    "obsidian-boardgame-rating-modifier"
+  ],
+  "order": [
+    "nightfall-planner",
+    "nightfall-books"
+  ],
+  "overrides": {
+    "nightfall-planner": { "accent": "#c778a0" },
+    "nightfall-books": { "accent": "#c778a0" }
+  }
+}
